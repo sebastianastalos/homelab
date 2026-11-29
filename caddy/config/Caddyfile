@@ -6,6 +6,12 @@
 }
 
 jellyfin.sebastianastalos.com {
+    log {
+        output file /data/logs/jellyfin-access.log {
+            roll_size 50MiB
+            roll_keep 5
+        }
+    }
     reverse_proxy 192.168.1.131:8096 {
         header_up Host {upstream_hostport}
     }
@@ -77,12 +83,6 @@ uptime-kuma.sebastianastalos.com {
 
 teamarr.sebastianastalos.com {
     reverse_proxy 192.168.1.131:9195
-}
-
-adguard.sebastianastalos.com {
-    reverse_proxy 192.168.1.131:8070 {
-        header_up Host {upstream_hostport}
-    }
 }
 
 
