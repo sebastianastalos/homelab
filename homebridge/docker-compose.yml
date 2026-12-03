@@ -1,6 +1,6 @@
 services:
   homebridge:
-    image: homebridge/homebridge:2026-11-15
+    image: homebridge/homebridge:2026-12-03
     container_name: homebridge
     env_file: .env
     # HomeKit discovery needs the LAN directly. TrueNAS's avahi holds port 5353
