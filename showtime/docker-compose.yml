@@ -1,0 +1,12 @@
+services:
+  showtime:
+    image: showtime:0.1.0
+    container_name: showtime
+    # Built on the host from https://github.com/sebastianastalos/showtime - no
+    # registry image, so this tag is local only and the app is excluded from deploy.
+    user: "950:950"
+    env_file: .env
+    volumes:
+      - /mnt/app/showtime/data:/app/data
+    mem_limit: 128m
+    restart: unless-stopped
