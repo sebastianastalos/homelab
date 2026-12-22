@@ -1,6 +1,6 @@
 services:
   showtime:
-    image: showtime:0.13.0
+    image: showtime:0.14.0
     container_name: showtime
     # Built on the host from https://github.com/sebastianastalos/showtime - no
     # registry image, so this tag is local only and the app is excluded from deploy.
