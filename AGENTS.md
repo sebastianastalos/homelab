@@ -72,10 +72,11 @@ The normal path is **git, not the UI**:
 1. Edit `<app>/docker-compose.yml`.
 2. Commit and push to `main`.
 3. The [Deploy workflow](.github/workflows/deploy.yml) fires on any changed
-   `**/docker-compose.yml`, copies the compose file into `/mnt/app/<app>/`
-   (the app's `.env` on the host is left as it is), and calls
-   `app.update` then `app.pull_images(redeploy: true)` through the TrueNAS
-   WebSocket API via [truenas-app.py](scripts/truenas-app.py).
+   `**/docker-compose.yml` and copies the compose file into `/mnt/app/<app>/`
+   (the app's `.env` on the host is left as it is). Through the TrueNAS
+   WebSocket API, [truenas-app.py](scripts/truenas-app.py) snapshots the app's
+   data, downloads the new image, then restarts the app and waits for it to be
+   healthy. If the new version never started, the old one is put back.
 
 **Several apps are excluded from that workflow** and must be redeployed by hand
 from the TrueNAS Apps UI: `caddy`, `tailscale`, `immich`,
