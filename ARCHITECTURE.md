@@ -140,10 +140,8 @@ SABnzbd deliberately never went through the VPN. Usenet is fetched over SSL
 from paying providers; there is no peer exposure to hide, and routing it through
 a tunnel would only cap throughput.
 
-Three usenet providers are configured in SABnzbd as a priority ladder across
-three distinct backbones, so that a gap in one provider's retention or article
-completion is covered by another. Provider names and credentials are in
-HOMELAB.md and SABnzbd's own config, not here.
+SABnzbd uses one usenet provider. The others configured there are switched off
+on purpose. Details are in the private docs, not here.
 
 ---
 
@@ -352,7 +350,10 @@ Tracearr monitors Jellyfin sessions. Two things about it are non-obvious:
 - It uses **Docker named volumes rather than bind mounts**, because the
   supervised image bundles PostgreSQL and Redis internally and does not tolerate
   bind-mounted data directories. This is the one service that breaks the
-  repo-wide bind-mount convention.
+  repo-wide bind-mount convention. The exception is its backups folder, which is
+  bind-mounted from `/mnt/app/tracearr/backups`. The volumes sit in `ix-apps`,
+  which the nightly copy of the `app` pool leaves out, so this is how
+  Tracearr's history gets into that copy.
 - Because it sits behind Caddy it needs `TRUST_PROXY=true`, and for its stream
   map to geolocate anything, **Jellyfin must list the Docker gateway address of
   Tracearr's network under Known Proxies**. Without that, every session records
