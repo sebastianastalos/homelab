@@ -18,7 +18,7 @@ Everything is containerised and managed with Docker Compose. Renovate keeps serv
 
 ## **Security & Networking**
 
-App secrets live in gitignored `.env` files on the host, with break-glass copies in a password manager. Tailscale provides secure remote access with no open ports. All services are exposed exclusively over the tailnet, with all tailnet DNS, filtering included, handled by NextDNS (set tailnet-wide in Tailscale). Caddy terminates HTTPS using per-hostname Let's Encrypt certificates obtained via Porkbun DNS challenge.
+App secrets live in gitignored `.env` files on the host, with break-glass copies in a password manager. Tailscale provides secure remote access with no open ports. All services are exposed exclusively over the tailnet, with all tailnet DNS, filtering included, handled by NextDNS (set tailnet-wide in Tailscale). Caddy terminates HTTPS using per-hostname Let's Encrypt certificates obtained via Porkbun DNS challenge. The tailnet access policy is also managed through git: tested on every pull request and applied on merge.
 
 ## **Monitoring & Observability**
 

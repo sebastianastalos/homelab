@@ -225,6 +225,12 @@ because subnet routing makes the LAN reachable from everywhere on the tailnet.
 Service DNS is a wildcard A record pointing at the NAS's **Tailscale** address,
 so `<service>.<domain>` resolves publicly but only routes for tailnet members.
 
+**The tailnet access policy is managed from git, in a separate private repo,**
+because it names people and addresses. Pull requests run Tailscale's own policy
+tests, and merging to `main` applies it. The workflow runs on GitHub's runners
+rather than the NAS, so access can still be fixed when the NAS is down. It signs
+in with a short-lived token, so there is no key to store.
+
 ---
 
 ## Hardware transcoding
