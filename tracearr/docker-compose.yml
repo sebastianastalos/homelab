@@ -14,7 +14,7 @@ services:
       - tracearr_postgres:/data/postgres
       - tracearr_redis:/data/redis
       - tracearr_data:/data/tracearr
-      - tracearr_backups:/data/backup
+      - /mnt/app/tracearr/backups:/data/backup
     ports:
       - 3003:3000
     healthcheck:
@@ -29,4 +29,3 @@ volumes:
   tracearr_postgres:
   tracearr_redis:
   tracearr_data:
-  tracearr_backups:

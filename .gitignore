@@ -95,3 +95,5 @@ teamarr/data/
 speedtest-tracker/config/
 showtime/data/
 showtime/data-backups/
+tracearr/backups/
+tracearr/keys/
