@@ -62,6 +62,13 @@ Do not hand over a wall of commands to run in sequence. The output of step one
 regularly changes what step two should be, and on a live system a batch that
 half-worked is harder to unpick than a batch that never ran.
 
+## When to skip both
+
+Skip the interview and the step-by-step for release grabs, health checks, docs
+fixes and app updates I've already approved. Do the whole job, then report once.
+Still ask before deleting data, pushing, or changing storage, networking or
+logins.
+
 ## Tool use in this repo
 
 - Use **Read / Grep / Glob** rather than `cat`, `grep`, `find`, `head`, or
