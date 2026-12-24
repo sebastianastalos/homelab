@@ -36,13 +36,18 @@ jobs:
             | sed -E 's#/docker-compose\.yml$##' \
             | sort -u | tr '\n' ' ' | xargs)
           echo "apps=$CHANGED" >> $GITHUB_OUTPUT
+          echo "base=$BASE" >> $GITHUB_OUTPUT
           echo "Changed apps: $CHANGED"
 
       - name: Deploy changed apps
         if: steps.changed.outputs.apps != ''
         env:
           TRUENAS_API_KEY: ${{ secrets.TRUENAS_API_KEY }}
+          BASE: ${{ steps.changed.outputs.base }}
+          DEPLOY_REPORT: ${{ runner.temp }}/deploy-report
         run: |
+          rm -f "$DEPLOY_REPORT"
+          FAILED=""
           for APP in ${{ steps.changed.outputs.apps }}; do
             # A removed app shows up as a changed path too. Nothing to deploy,
             # so skip rather than failing the run on every app deletion.
@@ -54,7 +59,31 @@ jobs:
               echo "Skipping $APP (excluded from auto-deploy)"
               continue
             fi
-            echo "Restarting $APP..."
-            cp $GITHUB_WORKSPACE/$APP/docker-compose.yml /mnt/app/$APP/docker-compose.yml
-            python3 /mnt/app/scripts/truenas-app.py $APP
+            echo "Deploying $APP..."
+            PREVIOUS="$RUNNER_TEMP/$APP-previous.yml"
+            git show "$BASE:$APP/docker-compose.yml" > "$PREVIOUS" 2>/dev/null || PREVIOUS=""
+            python3 "$GITHUB_WORKSPACE/scripts/truenas-app.py" "$APP" \
+              "$GITHUB_WORKSPACE/$APP/docker-compose.yml" ${PREVIOUS:+"$PREVIOUS"} \
+              || FAILED="$FAILED $APP"
           done
+          if [ -n "$FAILED" ]; then
+            echo "Failed:$FAILED"
+            exit 1
+          fi
+
+      - name: Send Pushover alert
+        if: failure()
+        env:
+          DEPLOY_REPORT: ${{ runner.temp }}/deploy-report
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          . /etc/pushover.env
+          MESSAGE=$(head -c 1000 "$DEPLOY_REPORT" 2>/dev/null || true)
+          curl -fsS --retry 3 --max-time 30 https://api.pushover.net/1/messages.json \
+            --form-string "token=$PUSHOVER_TOKEN" \
+            --form-string "user=$PUSHOVER_USER" \
+            --form-string "title=Deploy failed" \
+            --form-string "message=${MESSAGE:-The deploy stopped before it could report why.}" \
+            --form-string "url=$RUN_URL" \
+            --form-string "url_title=Open the run" \
+            --form-string "priority=1" > /dev/null
