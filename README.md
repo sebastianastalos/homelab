@@ -39,7 +39,7 @@ I use a combination of Grafana, Prometheus, Loki and Promtail to collect and vis
 
 | Name    | Device             | CPU            | RAM       | Storage                              |
 | ------- | ------------------ | -------------- | --------- | ------------------------------------ |
-| truenas | UGREEN DXP4800 Pro | Intel i3-1315U | 16GB DDR5 | 2 × Seagate IronWolf Pro 8TB (ZFS mirror, 8TB usable) |
+| truenas | UGREEN DXP4800 Pro | Intel i3-1315U | 32GB DDR5 | 2 × Seagate IronWolf Pro 8TB (ZFS mirror, 8TB usable) |
 
 Front-panel LEDs restored via [install_ugreen_leds_controller](https://github.com/0x556c79/install_ugreen_leds_controller).
 
@@ -64,6 +64,7 @@ Front-panel LEDs restored via [install_ugreen_leds_controller](https://github.co
 | **Tailscale** | Remote access mesh VPN |
 | **Gluetun** | VPN tunnel that other containers share for their network |
 | **Dispatcharr** | Live TV stream proxy and guide (EPG) manager |
+| **Teamarr** | Football and F1 match channels and guide data for Dispatcharr |
 | **deunhealth** | Restarts containers that share Gluetun's network if they go unhealthy |
 | **Homepage** | Services dashboard |
 | **Prometheus** | Metrics storage |
@@ -78,8 +79,11 @@ Front-panel LEDs restored via [install_ugreen_leds_controller](https://github.co
 | **GitHub Runner** | Self-hosted GitHub Actions runner |
 | **cAdvisor** | Docker container metrics exporter |
 | **Uptime Kuma** | Service uptime monitoring |
-| **AutoKuma** | Auto-creates Uptime Kuma monitors from Docker labels |
+| **Speedtest Tracker** | Scheduled broadband speed tests |
+| **Homebridge** | HomeKit bridge for smart lights |
+| **Showtime** | Cinema watchlist page with new-film alerts |
 | **Actual Budget** | Self-hosted budgeting |
-| **actual-flow** | Daily import of bank transactions from Lunch Flow into Actual |
+| **actual-flow** | Twice-daily import of bank transactions from Lunch Flow into Actual |
+| **trading212** | Weekly sync of the Trading 212 balance into Actual |
 
 </details>

@@ -38,8 +38,9 @@ is either correct or it is broken in production.
 ### Where you are running
 
 Sessions run **on the TrueNAS host** as `truenas_admin`, reached over SSH
-(Termius, Orca) or the TrueNAS UI shell: `/mnt/app` is native, and `docker`,
-`midclt` (both via passwordless `sudo`) and `zfs` / `zpool` all work. The
+(Termius, Orca), the TrueNAS UI shell or Claude Remote Control: `/mnt/app` is
+native, and `docker`, `midclt` (both via passwordless `sudo`) and `zfs` /
+`zpool` all work. The
 code-server container – a sandbox with none of those – was removed on
 2026-10-18.
 
@@ -172,7 +173,7 @@ and `<app>/.env.example` (never `.env`).
 
 ## Checks that run in CI
 
-There is no test suite. Four workflows stand in for one, and all of them are
+There is no test suite. Three workflows stand in for one, and all of them are
 cheap to reason about:
 
 | Workflow | Trigger | What it catches |

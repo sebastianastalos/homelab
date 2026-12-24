@@ -13,7 +13,7 @@ anything reverse-proxied, and in each app's compose file.
 
 ## The shape of the system
 
-One machine. A UGREEN DXP4800 Pro with an Intel i3-1315U and 16GB of DDR5,
+One machine. A UGREEN DXP4800 Pro with an Intel i3-1315U and 32GB of DDR5,
 running TrueNAS Scale with UGOS removed. Roughly thirty Docker services, each
 deployed as a **TrueNAS Custom App** wrapping a compose file from this repo.
 
@@ -21,9 +21,9 @@ Three storage pools, each with a distinct job:
 
 | Pool | Hardware | Holds |
 |---|---|---|
-| `storage` | 4TB + 8TB IronWolf ZFS mirror | `mediadata` – the media library and all downloads, plus the TrueNAS system dataset |
+| `storage` | 2 × 8TB IronWolf Pro ZFS mirror | `mediadata` – the media library and all downloads – plus Immich's photos and backups |
 | `app` | Samsung 980 Pro NVMe, single disk | `ix-apps` (Docker runtime) and one config dataset per service |
-| `boot-pool` | Samsung 970 Pro | TrueNAS itself |
+| `boot-pool` | Samsung 970 Pro | TrueNAS itself and its system dataset, kept off `storage` so idle hard drives see no writes |
 
 The repo root **is** `/mnt/app`, so each service's directory in git is the same
 directory the container mounts its config from. There is no build or copy step
@@ -117,7 +117,8 @@ back without touching the others.
 >
 > **Reintroduced 2026-09-27 for a different job:** `gluetun` now carries a
 > ProtonVPN tunnel for a Tailscale exit node (a userspace Tailscale sidecar in
-> its namespace). No container on the NAS routes through it.
+> its namespace). Dispatcharr shares that namespace too, so everything it fetches
+> leaves through the tunnel, or not at all if the tunnel is down.
 
 `gluetun` held a ProtonVPN WireGuard tunnel and was the only container with
 `NET_ADMIN` and `/dev/net/tun`. qBittorrent routed its entire network stack
@@ -169,8 +170,8 @@ belonging to other apps (see
 [Why Custom Apps](#why-custom-apps-with-the-include-method)). Going out to the
 host and back in is the simplest thing that works across every service.
 
-Two services need `header_up Host {upstream_hostport}` because they validate the
-Host header against their own expected origin and reject Caddy's otherwise.
+Jellyfin's block sets `header_up Host {upstream_hostport}`, so Jellyfin sees its
+own address as the Host header rather than the public hostname.
 
 **Two earlier ingress attempts have both been removed.** Nginx Proxy Manager
 came first and was superseded by Caddy; it lingered as a dead secondary proxy
@@ -208,7 +209,8 @@ For one day AdGuard kept a split-DNS route for the service domain, which hid
 the rebinding block. Removing the route exposed it, the allowlist fixed it, and
 AdGuard was stopped (2026-11-11). It only ever forwarded that domain, with no
 rewrites, so nothing else depended on it. Rollback is to start it and re-add
-the split route marked "Use with exit node".
+the split route marked "Use with exit node". Showtime has since taken the port
+AdGuard's web UI used, so one of the two has to move first.
 
 Previously AdGuard was the tailnet-wide filter, set as a global nameserver
 alongside public resolvers. Exit-node traffic bypassed it entirely, because a
@@ -301,9 +303,9 @@ the bank and a manual import — free, unglamorous, and immune to all of the abo
 
 ## Monitoring and observability
 
-Prometheus scrapes itself, node-exporter for host OS metrics and cAdvisor for
-per-container resource use. Grafana reads from Prometheus
-and from Loki. Promtail discovers containers through the Docker socket
+Prometheus scrapes itself, node-exporter for host OS metrics, cAdvisor for
+per-container resource use and Dispatcharr's exporter plugin. Grafana reads from
+Prometheus and from Loki. Promtail discovers containers through the Docker socket
 (`docker_sd_configs`) and labels logs by container name, so new services appear
 in Grafana without configuration.
 
@@ -318,9 +320,9 @@ curl -X POST http://<nas-lan-ip>:9090/-/reload
 Uptime Kuma does availability checks and pushes alerts through **Pushover**. A
 self-hosted ntfy server was removed on 2026-10-11: Uptime Kuma had moved to
 Pushover and the arr apps notify through Helmarr, so nothing was publishing to it
-any more. Monitors are not configured by hand: **autokuma** reads `kuma.*` labels
-off each container's compose file and creates them, which is why service compose
-files carry label blocks that look like documentation but are functional.
+any more. Monitors are configured by hand. **autokuma** used to create them from
+`kuma.*` labels in the compose files, but it could not log in to Uptime Kuma 2.x
+and was removed on 2026-09-05. The labels are still there and do nothing.
 healthchecks.io sits outside the house as a dead man's switch for the case where
 the NAS itself is down and none of the above can report anything.
 
@@ -420,7 +422,7 @@ central store bought little that hand-made `.env` files plus 1Password did not
 already give, so it was removed rather than tuned. The 1Password service
 account was deliberately *not* brought back: nothing needs to render secrets
 automatically any more. Revisit a secrets store if many more apps gain real
-secrets, or after the RAM upgrade.
+secrets. RAM is no longer the argument against it since the upgrade to 32 GB.
 
 **History: 1Password, until 2026-10-18.** Secrets used to come from
 **1Password via a service account**, referenced as
@@ -442,15 +444,15 @@ a live media server is not a change worth applying unattended.
 ### Exclusions, and why each is excluded
 
 `caddy`, `tailscale`, `immich`, `github-runner`, `cadvisor`,
-`actual-flow` and `trading212` are skipped by the deploy workflow. The reasons
-fall into four groups: services whose restart would sever the connection the
-deploy is travelling over (`tailscale`, `github-runner`), services other
+`actual-flow`, `trading212` and `showtime` are skipped by the deploy workflow.
+The reasons fall into four groups: services whose restart would sever the
+connection the deploy is travelling over (`tailscale`, `github-runner`), services other
 containers depend on for ingress (`caddy`), multi-container apps bundling their
 own database, where an unattended `pull_images(redeploy: true)` risks restarting
 an app server against a database mid-migration (`immich`; `jellystat` and
 `infisical` were excluded for the same reason until they were removed), and apps whose image is
 built on the host and exists in no registry, so `pull_images` has nothing to pull
-(`actual-flow`, `trading212`).
+(`actual-flow`, `trading212`, `showtime`).
 
 The list is matched on exact, space-delimited names. It previously used
 `grep -w`, which treats a hyphen as a non-word character: adding `actual-flow`
@@ -466,8 +468,9 @@ compose strips them.
 
 ## How agents reach the system
 
-Agents run **on the TrueNAS host** over SSH (Termius, Orca), where `docker`,
-`zfs` and `midclt` all work. Until 2026-10-18 there was a second place: the
+Agents run **on the TrueNAS host**, over SSH (Termius, Orca) or as Claude Projects
+threads through a Remote Control service, where `docker`, `zfs` and `midclt` all
+work. Until 2026-10-18 there was a second place: the
 code-server container, a sandbox with no `docker`, `zfs` or `midclt` and
 password-gated `sudo`, where an agent could edit this repo but not observe or
 change the running system. It was removed to free RAM once editing had moved to
@@ -494,15 +497,13 @@ key, so its blast radius is this repo alone.
   succeeded by accident: the stored config is always the same `include:` line, so
   a redeploy picks up the freshly-copied file regardless. Now fixed, and API
   errors exit non-zero.
-- **Nothing waits for the jobs it starts.** `app.update`, `app.pull_images` and
-  `app.create` all return a job ID immediately. Neither the deploy workflow nor
-  [new-app.sh](scripts/new-app.sh) polls it, so a green workflow means the API
-  accepted the request – not that the redeploy finished. A pull that fails on a
-  bad image tag still reports success. Closing this means polling
-  `core.get_jobs` until the job leaves `RUNNING`.
-  [truenas-app.py](scripts/truenas-app.py) now does this; `new-app.sh` still
-  does not. This was also blamed for the Apps UI showing "stopped" after an
-  API-driven deploy – wrongly, see below.
+- **Nothing used to wait for the jobs it started.** `app.update`,
+  `app.pull_images` and `app.create` all return a job ID immediately, so a green
+  workflow only meant the API had accepted the request: a pull that failed on a
+  bad image tag still reported success. [truenas-app.py](scripts/truenas-app.py)
+  and [new-app.sh](scripts/new-app.sh) now both poll `core.get_jobs` until the
+  job finishes, and exit with an error if it failed. This was also blamed
+  for the Apps UI showing "stopped" after an API-driven deploy – wrongly, see below.
 - **An app whose container sits in the wrong compose project is invisible to
   TrueNAS, permanently.** TrueNAS manages each app in the project `ix-<app>`;
   running `docker compose up -d` from inside `/mnt/app/<app>/` instead creates
@@ -527,12 +528,13 @@ key, so its blast radius is this repo alone.
   `docker rm`, `midclt call app.start <app>`, then remove the orphaned
   `<app>_default` network. `truenas-app.py` now guards against a recurrence by
   failing when an app reports zero containers after a redeploy.
-- **16 GB of RAM leaves under 1 GB free, with no swap.** A few hundred MB of
-  growth triggers the global OOM killer, which picks a victim by score rather
-  than by cause: on 2026-10-25 it killed Radarr when `immich-machine-learning`
-  was loading models. That service runs with `oom_score_adj: 500` so it is
-  killed first and Immich retries the job. A memory limit would not have helped:
-  it peaked at about 1 GB, well under any workable cap. The fix is more RAM.
+- **There is no swap.** With 16 GB of RAM, until November 2026, under 1 GB was
+  free and a few hundred MB of growth triggered the global OOM killer, which
+  picks a victim by score rather than by cause: on 2026-10-25 it killed Radarr
+  when `immich-machine-learning` was loading models. That service runs with
+  `oom_score_adj: 500` so it is killed first and Immich retries the job. A
+  memory limit would not have helped: it peaked at about 1 GB, well under any
+  workable cap. The fix was more RAM, now 32 GB; the setting stays as insurance.
 - **The NVMe holding `app` occasionally fails to enumerate after a restart,**
   taking every app with it. The pool and data are intact – the drive simply did
   not come back. A **cold shutdown and power-on** fixes it; a warm restart does
@@ -548,8 +550,9 @@ key, so its blast radius is this repo alone.
   `led-ugreen`, not UGREEN's own, so colour conventions differ from UGOS.
 - **Custom app icons are set outside this repo**, by editing
   `metadata.yaml` under TrueNAS's own app config directory. Invalid YAML there
-  drops the app from the UI until fixed and middleware is restarted. The exact
-  procedure and its quoting trap are in HOMELAB.md.
+  drops the app from the UI until fixed and middleware is restarted.
+  [new-app.sh](scripts/new-app.sh) makes the edit safely; prefer it to doing it
+  by hand.
 
 ---
 
@@ -564,8 +567,10 @@ duplicated here.
 | Media serving | Jellyfin, Tracearr |
 | Media automation | Sonarr, Radarr, Prowlarr, Bazarr, Profilarr, Autobrr, Seerr |
 | Download clients | SABnzbd |
-| Networking | Tailscale, NextDNS, Caddy (AdGuard Home stopped) |
-| Monitoring | Prometheus, Grafana, Loki, Promtail, node-exporter, cAdvisor, Scrutiny, Dozzle, Uptime Kuma, autokuma |
+| Live TV | Dispatcharr, Teamarr |
+| Networking | Tailscale, Gluetun, NextDNS, Caddy (AdGuard Home stopped) |
+| Monitoring | Prometheus, Grafana, Loki, Promtail, node-exporter, cAdvisor, Scrutiny, Dozzle, Uptime Kuma, Speedtest Tracker |
 | Photos | Immich |
-| Finance | Actual Budget, actual-flow |
+| Finance | Actual Budget, actual-flow, trading212 |
+| Home | Homebridge, Showtime |
 | Tooling | Homepage, github-runner |
