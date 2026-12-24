@@ -9,4 +9,5 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - /mnt/app:/mnt/app:rslave
       - /var/run/middleware.sock:/var/run/middleware.sock
+      - /mnt/storage/tools/etc/pushover.env:/etc/pushover.env:ro
     restart: unless-stopped

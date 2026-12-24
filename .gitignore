@@ -97,3 +97,6 @@ showtime/data/
 showtime/data-backups/
 tracearr/backups/
 tracearr/keys/
+
+# last compose file that deployed successfully, per app
+.deploy/

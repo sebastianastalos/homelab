@@ -378,16 +378,33 @@ you edit a compose ────┘                                   │
                                                            ▼
                                       Deploy workflow (self-hosted runner)
                                                            │
+                                    truenas-app.py over the WebSocket API
+                                                           │
+                                         snapshot the app's datasets
+                                                           │
                                          copy compose into /mnt/app/<app>/
                                                            │
-                                    truenas-app.py over the WebSocket API
-                                       app.update → app.pull_images(redeploy)
+                                         app.pull_images → app.update
+                                                           │
+                                         wait until healthy, or undo
 ```
 
 The runner is a container **on the NAS itself**, connecting outbound to GitHub,
 so no inbound port is needed. It has direct filesystem access to `/mnt/app`,
 which is what lets the deploy step be a file copy plus an API call rather than a
 remote transfer.
+
+**The image is downloaded before the app is touched,** because `app.update` runs
+`docker compose down` before `up`. When the pull happened inside `up`, a failed
+download – a registry rate limit, in one case – left the app off.
+
+**Undo stops once the new version has run.** If no new container ever started,
+the previous compose file goes back and the old version is started again. If one
+did, it may already have migrated its database, which the old version might not
+open, so the app is left alone and an alert names the snapshot taken just before
+the deploy. What counts as the previous file is the last one that deployed
+successfully (kept in `/mnt/app/.deploy/`), or the one from git, and only if its
+images match what was running.
 
 App secrets live in **hand-maintained `.env` files on the host** – gitignored,
 mode 600, owned by the app user – with a human-readable copy in 1Password as
