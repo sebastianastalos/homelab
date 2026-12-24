@@ -276,7 +276,7 @@ if [ ! -e "$COMPOSE" ] || [ ! -s "$COMPOSE" ]; then
 #
 # Pin an exact version - Renovate cannot track :latest or other floating tags.
 # LinuxServer.io images take PUID/PGID; others may not. Check the image docs.
-# For the real reverse-proxy domain and port assignments see HOMELAB.md.
+# For the real reverse-proxy domain and port assignments see docs/system/server.md.
 #
 # services:
 #   APPNAME:

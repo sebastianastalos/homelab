@@ -5,8 +5,8 @@ that forced them, and the things that were tried and reversed. It describes what
 exists today, not a plan.
 
 Concrete values (IP addresses, the real domain, port numbers, credential
-locations) are deliberately not repeated here. They live in the gitignored
-**HOMELAB.md**, in [caddy/config/Caddyfile](caddy/config/Caddyfile) for
+locations) are deliberately not repeated here. They live in the private wiki
+in `docs/`, in [caddy/config/Caddyfile](caddy/config/Caddyfile) for
 anything reverse-proxied, and in each app's compose file.
 
 ---
@@ -584,7 +584,7 @@ key, so its blast radius is this repo alone.
 ## Service map
 
 Grouped by role. Port assignments are in
-[caddy/config/Caddyfile](caddy/config/Caddyfile) and HOMELAB.md rather than
+[caddy/config/Caddyfile](caddy/config/Caddyfile) and the private wiki rather than
 duplicated here.
 
 | Role | Services |

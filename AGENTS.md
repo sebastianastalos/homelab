@@ -2,10 +2,11 @@
 
 Instructions for AI agents working in this repository. Read only the other docs
 your task needs ([doc map](#doc-map)). Concrete values – IPs, the domain, ports,
-where credentials live – are in HOMELAB.md, which is private and loads here on
-the server:
+where credentials live – are in the private wiki in `docs/`, a separate
+repository. **Read a topic's wiki page before working on it.** Its contents page
+loads here on the server:
 
-@HOMELAB.md
+@docs/README.md
 
 ## What this is
 
@@ -136,7 +137,7 @@ or full stop. The scope is an app or area, never an issue number.
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Design decisions, their reasons, and TrueNAS and ZFS details. Read the section for whatever you are changing. |
 | [README.md](README.md) | A short overview for people |
-| HOMELAB.md | Concrete values, and an index of the private notes in `docs/` |
+| `docs/` | The private wiki: how each app and the server are set up, common tasks and fixes |
 | `<app>/.env.example` | The settings an app takes |
 
 A change that makes a doc wrong isn't finished until the doc is updated. For

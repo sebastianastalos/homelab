@@ -64,7 +64,6 @@ logs/
 Logs/
 
 # local-only
-HOMELAB.md
 .claude-home/
 copy.md
 
