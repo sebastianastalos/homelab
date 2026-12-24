@@ -478,9 +478,10 @@ change the running system. It was removed to free RAM once editing had moved to
 SSH clients.
 
 Claude Code is installed on the host under `/mnt/app/.claude-home/`, with
-`~/.claude` and `~/.local` symlinked into it, because `/home` is `noexec` and
-sits on a boot environment that a TrueNAS upgrade replaces. Its git identity and
-SSH key are repo-local and on the NVMe for the same reason.
+`~/.claude` and `~/.local` symlinked into it, because `/home` is `noexec`.
+A TrueNAS upgrade carries `/home` over but replaces `/usr`, `/etc` and
+`/var/lib`. Its git identity and SSH key are repo-local and on the NVMe, so they
+don't depend on the boot drive.
 
 That SSH key is a **repository deploy key with write access**, not an account
 key, so its blast radius is this repo alone.

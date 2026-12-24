@@ -107,8 +107,8 @@ and `<app>/.env.example` (never `.env`).
 ### Six things that will catch you out
 
 1. **`/home` is `noexec` and lives on `boot-pool`.** Binaries there will not
-   execute, and a TrueNAS upgrade replaces the whole boot environment. Anything
-   that must persist belongs on a pool under `/mnt/`.
+   execute. A TrueNAS upgrade carries `/home` over but replaces `/usr`, `/etc`
+   and `/var/lib`. Anything that must persist belongs on a pool under `/mnt/`.
 2. **After an API-driven redeploy, the TrueNAS Apps UI may show the app as
    "stopped" while the container runs fine.** Trust `sudo docker ps`, not the
    UI. To reconcile: `sudo docker stop`/`rm` the container, then
