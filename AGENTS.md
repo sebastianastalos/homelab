@@ -1,229 +1,146 @@
 # AGENTS.md
 
-Instructions for AI coding agents working in this repository. The human
-overview lives in [README.md](README.md); this file is the agent entry point.
+Instructions for AI agents working in this repository. Read only the other docs
+your task needs ([doc map](#doc-map)). Concrete values – IPs, the domain, ports,
+where credentials live – are in HOMELAB.md, which is private and loads here on
+the server:
 
-**Read this file, then load only the docs your task needs** – the
-[doc map](#doc-map) at the bottom says which is which. In particular,
-[ARCHITECTURE.md](ARCHITECTURE.md) holds the design decisions and the TrueNAS
-and ZFS specifics that will otherwise cost you an afternoon; read the
-section your task touches before touching it.
+@HOMELAB.md
 
-Environment specifics – IP addresses, the real domain, port assignments,
-credential locations, host quirks – live in **HOMELAB.md**, which is gitignored
-and not in this repo. If you have it in context, prefer it for concrete values.
+## What this is
 
----
+The live configuration of a **single-node home server**: about thirty Docker
+services on TrueNAS Scale, deployed as TrueNAS Custom Apps. A household depends
+on it. There is no build, test suite, staging or local copy, so a change is
+either correct or broken in production.
 
-## What this project is – and what it is not
+- Compose files are the source of truth. Paths are absolute and specific to
+  this host.
+- **Editing a file here changes the host immediately, but restarts nothing.**
+  Don't leave the repo and the running containers different without saying so.
+- Sessions normally run on the server as `truenas_admin`, with `docker` and
+  `midclt` through passwordless `sudo`. Check with
+  `hostname; which docker zfs midclt`. If they are missing, hand commands over.
+  Never guess their output, or report a check made elsewhere as the state of
+  the server.
 
-The configuration for a **single-node home server**: a UGREEN DXP4800 Pro
-running TrueNAS Scale, hosting around thirty Docker services deployed as TrueNAS
-Custom Apps. Media serving, photo backup, an automated media pipeline, a
-monitoring stack, and a reverse proxy reachable only over Tailscale.
+## How to work with me
 
-| | |
-|---|---|
-| **It is** | A live system in daily use – a real media library on real disks, live VPN and API credentials, a household depending on it. The compose files are the source of truth; the running containers are not a fixture you can freely recreate. |
-| **It is not** | An application codebase. There is no build, no test suite, no local development environment, and no staging. It is also not a portable compose repo – paths are absolute and specific to this host, and deployment goes through TrueNAS rather than `docker compose up`. |
+- **Interview me before you start.** Ask everything that changes what you build,
+  in one batch, with a recommended option where you have one. Read the repo
+  first: [ARCHITECTURE.md](ARCHITECTURE.md) already answers many questions. If
+  you are about to write "I'll assume", ask instead.
+- **Give me one step at a time** for anything longer than a couple of steps, and
+  wait for the result. It often changes the next step.
+- **Skip both** for typos, image tag bumps, fixes I have fully specified,
+  release grabs, health checks, docs fixes and app updates I've approved. Do the
+  whole job, then report once.
+- **Always ask before** deleting data, pushing, or changing storage, networking
+  or logins.
+- **Build only what I asked for.** Tell me about anything else worth fixing
+  rather than adding it.
+- **Don't work around a permission prompt** by spelling the command differently.
+  [.claude/settings.json](.claude/settings.json) allows read-only commands and
+  makes the rest ask on purpose.
 
----
+## Deploying
 
-## Running it – there is no local anything
+1. Edit `<app>/docker-compose.yml` and validate it, as CI will:
+   `docker compose -f <app>/docker-compose.yml config --quiet`
+2. Commit and push to `main`. **Any push that changes a `docker-compose.yml`
+   deploys to the live system**, so confirm with me first.
+3. The [deploy workflow](.github/workflows/deploy.yml) snapshots the app's data,
+   downloads the image, restarts the app and waits for it to be healthy. If the
+   new version never started, it puts the old one back.
 
-**You cannot run this stack anywhere but the machine itself.** There is no dev
-environment to reproduce it in, and no staging to try a change against. A change
-is either correct or it is broken in production.
+**These apps are skipped**, so a push looks successful and changes nothing:
+`caddy`, `tailscale`, `immich`, `github-runner`, `cadvisor`, `actual-flow`,
+`trading212`, `showtime`. Redeploy them by hand, in the Apps UI or with
+`sudo midclt call --job app.redeploy <app>`.
 
-### Where you are running
-
-Sessions run **on the TrueNAS host** as `truenas_admin`, reached over SSH
-(Termius, Orca), the TrueNAS UI shell or Claude Remote Control: `/mnt/app` is
-native, and `docker`, `midclt` (both via passwordless `sudo`) and `zfs` /
-`zpool` all work. The
-code-server container – a sandbox with none of those – was removed on
-2026-10-18.
-
-If a session ever lacks them (another machine, a container), check before
-planning any command sequence:
-
-```bash
-hostname; ls /.dockerenv 2>/dev/null && echo "in container"; which docker zfs midclt
-```
-
-and hand host commands over rather than guessing at their output. Never report
-a check from somewhere else as the state of the running system.
-
-### Inspecting the running system (host only)
-
-```bash
-sudo docker ps --format '{{.Names}}\t{{.Status}}'
-sudo docker logs <container> --tail 100
-sudo docker inspect <container>
-zfs list -r app storage
-zpool status
-sudo midclt call app.query '[["name","=","<app>"]]'
-```
-
-### Deploying a change
-
-The normal path is **git, not the UI**:
-
-1. Edit `<app>/docker-compose.yml`.
-2. Commit and push to `main`.
-3. The [Deploy workflow](.github/workflows/deploy.yml) fires on any changed
-   `**/docker-compose.yml` and copies the compose file into `/mnt/app/<app>/`
-   (the app's `.env` on the host is left as it is). Through the TrueNAS
-   WebSocket API, [truenas-app.py](scripts/truenas-app.py) snapshots the app's
-   data, downloads the new image, then restarts the app and waits for it to be
-   healthy. If the new version never started, the old one is put back.
-
-**Several apps are excluded from that workflow** and must be redeployed by hand
-from the TrueNAS Apps UI: `caddy`, `tailscale`, `immich`,
-`github-runner`, `cadvisor`, `actual-flow`, `trading212`, `showtime`. Pushing a compose change
-for one of those looks successful and does nothing. The exclusion list lives in
-[deploy.yml](.github/workflows/deploy.yml) – check it before promising a deploy.
-
-Creating a **new** app does not need the Apps UI.
-[scripts/new-app.sh](scripts/new-app.sh) is one command, run twice:
-
-```
-scripts/new-app.sh <app>     # pass 1: dataset, ownership, compose template
-$EDITOR <app>/docker-compose.yml
-scripts/new-app.sh <app>     # pass 2: validate, register, icon, verify
-```
-
-Pass 2 validates the compose file, warns on floating image tags, refuses to
-continue if a published host port is taken (checking live sockets *and* every
-other compose file, so stopped apps are caught), calls `app.create` and waits
-for the job, sets the Apps UI icon from dashboard-icons, adds the app's
-bind-mounted runtime dirs to `.gitignore`, and confirms a container is running.
-Every step is idempotent, so re-running after a failure is safe.
-
-Still manual afterwards: a `caddy/config/Caddyfile` block plus a Caddy reload,
-`chown -R 950:950` on any config subdirectory, filling in `<app>/.env` (mode
-600, secrets copied to 1Password), and committing `<app>/docker-compose.yml`
-and `<app>/.env.example` (never `.env`).
-
-### Six things that will catch you out
-
-1. **`/home` is `noexec` and lives on `boot-pool`.** Binaries there will not
-   execute. A TrueNAS upgrade carries `/home` over but replaces `/usr`, `/etc`
-   and `/var/lib`. Anything that must persist belongs on a pool under `/mnt/`.
-2. **After an API-driven redeploy, the TrueNAS Apps UI may show the app as
-   "stopped" while the container runs fine.** Trust `sudo docker ps`, not the
-   UI. To reconcile: `sudo docker stop`/`rm` the container, then
-   `sudo midclt call app.start <app>`.
-3. **A container bind-mounting `/mnt/app` can pin ZFS datasets in its mount
-   namespace** (`github-runner` does; code-server did). `zfs destroy` under
-   `/mnt/app` can then fail "busy" with nothing visible in `mount` or `lsof`.
-   The authoritative check is `sudo grep -l "<path>" /proc/*/mounts`; the
-   TrueNAS UI's "processes using dataset" warning gives false positives.
-4. **The Validate workflow synthesises `.env` from `.env.example`.** Any
-   `${VAR}` you reference in a compose file must also exist in the app's
-   `.env.example`, or
-   [validate.yml](.github/workflows/validate.yml) fails on the PR – even though
-   the real `.env` on the host has it.
-5. **Renovate automerge is deliberately off.** Every dependency PR is reviewed
-   and merged by hand. Do not enable automerge to "unblock" anything.
-6. **The Caddyfile is a single-file bind mount, so atomic saves are invisible
-   to Caddy.** Most editors write a temp file and rename, which leaves the
-   container reading the old inode: `caddy validate` passes, `caddy reload`
-   says `"config is unchanged"`, and nothing changes. Compare `stat -c %i` on
-   the host against `docker exec caddy stat -c %i /etc/caddy/Caddyfile`. A
-   container restart fixes it and drops HTTPS for every proxied service for a
-   few seconds; in-place edits (shell redirection) only need a reload. **`git
-   pull` and `git checkout` break it the same way** – they replace the file
-   rather than writing in place, so pulling a commit that touched the Caddyfile
-   silently detaches the container's view of it.
-
----
+**New app:** run `scripts/new-app.sh <app>`, edit the compose file it creates,
+then run it again to validate, register and check the app. Still by hand: `.env`
+(mode 600, copied to 1Password), a Caddyfile block and reload, `chown -R 950:950`
+on config folders, and the commit.
 
 ## Hard rules
 
-- **Never commit a `.env`.** They hold live VPN, API and database credentials
-  and are gitignored. `.env.example` (keys, dummy values) is the committed
-  template. The real `.env` is maintained by hand on the host (mode 600), with
-  a copy of its secrets in 1Password.
-  Check keys are set by testing for presence, never by printing values.
-- **Environment variables go in `env_file: .env`,** not inline `environment:`
-  blocks. The exception is `PUID`/`PGID` defaulting, which some files set
-  inline with `${PUID:-950}`.
-- **LinuxServer.io containers use `PUID=950 PGID=950`.** Seerr uses uid 1000.
-  Getting this wrong produces permission errors that look like path problems.
-- **Do not split `storage/mediadata` into separate datasets.** `media/` and
-  `data/` are plain directories inside one dataset so that hardlinks work
-  between downloads and the library. Splitting them silently doubles disk use
-  and breaks instant imports – see
-  [ARCHITECTURE.md § Storage](ARCHITECTURE.md#storage-and-the-hardlink-constraint).
-- **Do not remove `group_add: "107"` or `/dev/dri` from Jellyfin.** That is the
-  `render` group on this host and it is what makes hardware transcoding work.
-  The GID is host-specific; verify with `getent group render` before assuming
-  it transfers.
-- **Do not add write calls or new privileges to reach a diagnosis.** Reading
-  container state, logs and ZFS properties is enough for almost everything.
-- **Runtime state directories are gitignored on purpose.** Every `*/config/`,
-  `*/data/`, database and log path is excluded. Do not add them, and do not
-  edit files inside them expecting the change to be tracked.
-- **The TrueNAS UI is on ports 81 and 444,** not 80 and 443 – those were freed
-  for Caddy. Do not "fix" a health check that points at 81.
-- **If you change a device, dataset or container to test something, revert it
-  and say so.** Never leave an experiment running.
+- **Never commit a `.env` or print its values.** Check that a key is set, not
+  what it is. Keys with dummy values go in `.env.example`, and every `${VAR}` in
+  a compose file must be there or CI fails.
+- **Never run `docker compose up` in an app's folder.** It detaches the app from
+  TrueNAS, and later updates silently do nothing
+  ([how to spot and fix it](ARCHITECTURE.md#known-rough-edges-and-open-questions)).
+- **Never split `storage/mediadata` into separate datasets.** Imports are
+  hardlinks, which only work inside one
+  ([why](ARCHITECTURE.md#storage-and-the-hardlink-constraint)).
+- **Keep `group_add: "107"` and `/dev/dri` on Jellyfin.** That is this host's
+  `render` group, and hardware transcoding needs it.
+- **Leave Renovate automerge off.** Every update is reviewed and merged by hand.
+- **Leave runtime folders gitignored** (`*/config/`, `*/data/`, databases, logs).
+  Edits inside them aren't tracked.
+- **Diagnose by reading.** Don't add write calls or privileges to find a cause.
+  Undo anything you changed as a test, and say so.
+- **Never invent a port, path or GID.** Look it up, or say you didn't check.
 
----
+## Things that catch you out
 
-## Checks that run in CI
+- **The Caddyfile must be edited in place.** It is a single-file mount, so an
+  editor that saves by replacing the file, `git pull` or `git checkout` leaves
+  Caddy reading the old one, and `caddy reload` says `"config is unchanged"`.
+  Compare `stat -c %i` on the host with
+  `sudo docker exec caddy stat -c %i /etc/caddy/Caddyfile`. Restarting Caddy
+  fixes it, and drops every site for a few seconds.
+- **`/home` can't run programs** (`noexec`), and a TrueNAS upgrade replaces
+  `/usr`, `/etc` and `/var/lib`. Keep anything permanent on a pool under `/mnt`.
+- **A "busy" dataset** is usually held by a container that mounts `/mnt/app`.
+  Trust `sudo grep -l "<path>" /proc/*/mounts`, not the TrueNAS warning.
+- **The TrueNAS UI is on ports 81 and 444**, because Caddy has 80 and 443.
+- **Search with `git grep`**, which skips the databases and logs in the
+  gitignored folders.
 
-There is no test suite. Three workflows stand in for one, and all of them are
-cheap to reason about:
+## Style
 
-| Workflow | Trigger | What it catches |
-|---|---|---|
-| [gitleaks.yml](.github/workflows/gitleaks.yml) | every push and PR | committed secrets, full history |
-| [lint.yml](.github/workflows/lint.yml) | every push and PR | YAML syntax, `relaxed` ruleset, 200-char lines |
-| [validate.yml](.github/workflows/validate.yml) | PRs touching compose or `.env.example` | `docker compose config` across every app |
+- British English. Link to files rather than naming them in backticks.
+- Match the existing compose files: absolute paths, pinned image tags,
+  `restart: unless-stopped`, and `container_name` matching the folder.
+- Variables go in `env_file: .env`, not `environment:`, except `PUID` and `PGID`
+  defaults. LinuxServer.io containers run as 950:950, and Seerr as 1000.
+- Keep comments in compose files short or leave them out. Reasons belong in
+  ARCHITECTURE.md.
 
-Before calling a compose change done, run the same validation locally:
+## Commits
 
-```bash
-docker compose -f <app>/docker-compose.yml config --quiet
-```
+[Conventional Commits](https://www.conventionalcommits.org):
+`<type>(<optional scope>): <description>`. Use the imperative, with no capital
+or full stop. The scope is an app or area, never an issue number.
 
----
+| Type | For |
+| --- | --- |
+| `ops` | deployment, CI, monitoring, backups, host configuration |
+| `build` | image versions and dependency pins |
+| `feat` | a new service or capability |
+| `fix` | a wrong path, port, permission or flag |
+| `docs` | documentation only |
+| `refactor`, `perf`, `style` | no change to what runs; speed or resource use; formatting |
+| `chore` | maintenance. `chore(deps)` is Renovate's. |
 
-## Writing for this repo
-
-- **British English.** "organisation", "colour", "prioritise".
-- **Conventional Commits**, with the type table in [CLAUDE.md](CLAUDE.md).
-  `ops` is the right type for most changes here – infrastructure, deployment,
-  monitoring – with `build` for image version bumps.
-- **Comments in compose files and dotfiles are short or absent.** No block
-  banners, no paragraph explanations. If a line needs justifying, the reason
-  belongs in [ARCHITECTURE.md](ARCHITECTURE.md), not beside it.
-- **Match the surrounding compose style**: absolute host paths, pinned image
-  tags, `restart: unless-stopped`, `container_name` matching the directory.
-- **Never invent a port, path or GID.** Read the compose file or HOMELAB.md.
-  A plausible-looking wrong port is worse than admitting you did not check.
-
----
+- A breaking change takes `!` before the colon, and a `BREAKING CHANGE:` footer
+  if it needs explaining.
+- **No `Co-Authored-By` trailer and no "generated with" footer**, in commits or
+  pull requests.
 
 ## Doc map
 
-| Document | Read it when |
-|---|---|
-| [CLAUDE.md](CLAUDE.md) | You are Claude Code – commits, tool use, and how to work here. Loads automatically. |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | You are touching a subsystem and need the service map, the design decisions and their reasoning, or the TrueNAS / ZFS specifics. Describes what exists, not a plan. |
-| [README.md](README.md) | You want the short human overview of what runs here. |
-| HOMELAB.md | You need concrete values – IPs, ports, the real domain, credential locations, host caveats. Gitignored, not in this repo. |
-| `<app>/.env.example` | You need to know what configuration an app takes. |
+| Document | Read it for |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Design decisions, their reasons, and TrueNAS and ZFS details. Read the section for whatever you are changing. |
+| [README.md](README.md) | A short overview for people |
+| HOMELAB.md | Concrete values, and an index of the private notes in `docs/` |
+| `<app>/.env.example` | The settings an app takes |
 
-## Keeping the docs in sync
-
-The docs describe what exists, so a change that makes them stale is not done
-yet. When behaviour, commands or design decisions change, update the file that
-records them – and for [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md)
-and this file, **ask first**, listing the specific edits you would make, rather
-than editing silently.
-
-Two things in particular go stale quietly: the deploy workflow's exclusion list,
-and the port assignments. Both are copied into prose in more than one place.
+A change that makes a doc wrong isn't finished until the doc is updated. For
+README.md, ARCHITECTURE.md and this file, **list the exact edits and ask first**.
+Keep the reasoning in ARCHITECTURE.md, dead ends included: it stops them being
+tried again. Private values never go in these files, because this repository is
+public.
