@@ -104,5 +104,20 @@ showtime.sebastianastalos.com {
 }
 
 miru.sebastianastalos.com {
-    reverse_proxy 192.168.1.131:8080
+    # Posters of titles deleted from Jellyfin, saved by miru-posters.py
+    @poster path_regexp poster ^/api/v1/media/([0-9a-f]{32})/thumb$
+    handle @poster {
+        reverse_proxy 192.168.1.131:8080 {
+            @missing status 404
+            handle_response @missing {
+                root * /config/miru-posters
+                rewrite * /{re.poster.1}.jpg
+                header Cache-Control "private, max-age=86400"
+                file_server
+            }
+        }
+    }
+    handle {
+        reverse_proxy 192.168.1.131:8080
+    }
 }
