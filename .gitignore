@@ -99,3 +99,4 @@ tracearr/keys/
 
 # last compose file that deployed successfully, per app
 .deploy/
+miru/data/

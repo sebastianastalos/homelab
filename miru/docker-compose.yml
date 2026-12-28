@@ -1,0 +1,18 @@
+services:
+  miru:
+    image: ghcr.io/hononeko/miru:2.11.0
+    container_name: miru
+    mem_limit: 512m # Java sizes its heap from this
+    env_file: .env
+    volumes:
+      - /mnt/app/miru/data:/data
+    ports:
+      - "8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
