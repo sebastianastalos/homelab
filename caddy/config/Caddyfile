@@ -103,6 +103,10 @@ showtime.sebastianastalos.com {
     reverse_proxy 192.168.1.131:8070
 }
 
+atvloadly.sebastianastalos.com {
+    reverse_proxy 192.168.1.131:5533
+}
+
 miru.sebastianastalos.com {
     # Posters of titles deleted from Jellyfin, saved by miru-posters.py
     @poster path_regexp poster ^/api/v1/media/([0-9a-f]{32})/thumb$

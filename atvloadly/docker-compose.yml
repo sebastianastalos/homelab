@@ -1,0 +1,13 @@
+services:
+  atvloadly:
+    image: bitxeno/atvloadly:v0.9.3
+    container_name: atvloadly
+    env_file: .env
+    volumes:
+      - /mnt/app/atvloadly/data:/data
+      # Finds the Apple TV through TrueNAS's avahi, like Homebridge.
+      - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
+      - /var/run/avahi-daemon:/var/run/avahi-daemon:ro
+    ports:
+      - "5533:80"
+    restart: unless-stopped

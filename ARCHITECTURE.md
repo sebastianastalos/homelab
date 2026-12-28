@@ -597,5 +597,5 @@ duplicated here.
 | Monitoring | Prometheus, Grafana, Loki, Promtail, node-exporter, cAdvisor, Scrutiny, Dozzle, Uptime Kuma, Speedtest Tracker |
 | Photos | Immich |
 | Finance | Actual Budget, actual-flow, trading212 |
-| Home | Homebridge, Showtime |
+| Home | Homebridge, Showtime, atvloadly |
 | Tooling | Homepage, github-runner |
