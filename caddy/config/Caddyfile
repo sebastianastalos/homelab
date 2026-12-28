@@ -108,16 +108,32 @@ atvloadly.sebastianastalos.com {
 }
 
 miru.sebastianastalos.com {
-    # Posters of titles deleted from Jellyfin, saved by miru-posters.py
+    # Posters saved by miru-posters.py: for titles deleted from Jellyfin, and in place of episode stills
     @poster path_regexp poster ^/api/v1/media/([0-9a-f]{32})/thumb$
     handle @poster {
-        reverse_proxy 192.168.1.131:8080 {
-            @missing status 404
-            handle_response @missing {
-                root * /config/miru-posters
-                rewrite * /{re.poster.1}.jpg
-                header Cache-Control "private, max-age=86400"
-                file_server
+        root * /config/miru-posters
+        @episode file /episodes/{re.poster.1}.jpg
+        handle @episode {
+            reverse_proxy 192.168.1.131:8080 {
+                header_up -If-None-Match
+                @allowed status 200 404
+                handle_response @allowed {
+                    rewrite * /episodes/{re.poster.1}.jpg
+                    header Cache-Control "private, max-age=86400"
+                    file_server
+                }
+            }
+        }
+        handle {
+            reverse_proxy 192.168.1.131:8080 {
+                # Miru's own 30 days would keep a still after its poster is saved
+                header_down Cache-Control "max-age=\d+, immutable" "max-age=3600"
+                @missing status 404
+                handle_response @missing {
+                    rewrite * /{re.poster.1}.jpg
+                    header Cache-Control "private, max-age=86400"
+                    file_server
+                }
             }
         }
     }
