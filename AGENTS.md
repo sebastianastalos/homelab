@@ -56,7 +56,7 @@ either correct or broken in production.
 
 **These apps are skipped**, so a push looks successful and changes nothing:
 `caddy`, `tailscale`, `immich`, `github-runner`, `cadvisor`, `actual-flow`,
-`trading212`, `showtime`. Redeploy them by hand, in the Apps UI or with
+`showtime`. Redeploy them by hand, in the Apps UI or with
 `sudo midclt call --job app.redeploy <app>`.
 
 **New app:** run `scripts/new-app.sh <app>`, edit the compose file it creates,

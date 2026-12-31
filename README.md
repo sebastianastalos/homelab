@@ -85,6 +85,5 @@ Front-panel LEDs restored via [install_ugreen_leds_controller](https://github.co
 | **atvloadly** | Installs apps on the Apple TV |
 | **Actual Budget** | Self-hosted budgeting |
 | **actual-flow** | Twice-daily import of bank transactions from Lunch Flow into Actual |
-| **trading212** | Weekly sync of the Trading 212 balance into Actual |
 
 </details>

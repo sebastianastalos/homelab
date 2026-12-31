@@ -468,7 +468,7 @@ a live media server is not a change worth applying unattended.
 ### Exclusions, and why each is excluded
 
 `caddy`, `tailscale`, `immich`, `github-runner`, `cadvisor`,
-`actual-flow`, `trading212` and `showtime` are skipped by the deploy workflow.
+`actual-flow` and `showtime` are skipped by the deploy workflow.
 The reasons fall into four groups: services whose restart would sever the
 connection the deploy is travelling over (`tailscale`, `github-runner`), services other
 containers depend on for ingress (`caddy`), multi-container apps bundling their
@@ -476,7 +476,7 @@ own database, where an unattended `pull_images(redeploy: true)` risks restarting
 an app server against a database mid-migration (`immich`; `jellystat` and
 `infisical` were excluded for the same reason until they were removed), and apps whose image is
 built on the host and exists in no registry, so `pull_images` has nothing to pull
-(`actual-flow`, `trading212`, `showtime`).
+(`actual-flow`, `showtime`).
 
 The list is matched on exact, space-delimited names. It previously used
 `grep -w`, which treats a hyphen as a non-word character: adding `actual-flow`
@@ -484,7 +484,7 @@ silently excluded `actual` too, and that app's deploys began passing while doing
 nothing. Any app whose name is a prefix of a longer excluded one would have hit
 the same trap.
 
-An excluded app run with a one-shot `docker run --env-file` (trading212) needs
+An excluded app run with a one-shot `docker run --env-file` needs
 its `.env` values unquoted: `--env-file` passes quotes through literally where
 compose strips them.
 
@@ -596,6 +596,6 @@ duplicated here.
 | Networking | Tailscale, Gluetun, NextDNS, Caddy (AdGuard Home stopped) |
 | Monitoring | Prometheus, Grafana, Loki, Promtail, node-exporter, cAdvisor, Scrutiny, Dozzle, Uptime Kuma, Speedtest Tracker |
 | Photos | Immich |
-| Finance | Actual Budget, actual-flow, trading212 |
+| Finance | Actual Budget, actual-flow |
 | Home | Homebridge, Showtime, atvloadly |
 | Tooling | Homepage, github-runner |
