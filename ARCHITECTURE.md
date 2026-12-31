@@ -492,7 +492,7 @@ compose strips them.
 
 ## How agents reach the system
 
-Agents run **on the TrueNAS host**, over SSH (Termius, Orca) or as Claude Projects
+Agents run **on the TrueNAS host**, over SSH (Termius, T3 Code) or as Claude Projects
 threads through a Remote Control service, where `docker`, `zfs` and `midclt` all
 work. Until 2026-10-18 there was a second place: the
 code-server container, a sandbox with no `docker`, `zfs` or `midclt` and
