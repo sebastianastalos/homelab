@@ -1,6 +1,6 @@
 services:
   miru:
-    image: ghcr.io/hononeko/miru:2.11.0
+    image: ghcr.io/hononeko/miru:2.12.0
     container_name: miru
     mem_limit: 512m # Java sizes its heap from this
     env_file: .env
